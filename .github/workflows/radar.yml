@@ -1,0 +1,23 @@
+name: radar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"   # segunda, 6h de Brasília
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 robo.py
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      - run: cp index.html site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
