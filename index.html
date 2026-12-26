@@ -1,0 +1,56 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radar de Ofertas</title>
+<meta name="claude:search" content="Painel para garimpar ofertas de afiliado em alta. Você cola os dados do Google Trends e recebe uma nota de 0 a 100, a fase da onda e um gráfico, com filtros por país. Também serve como minerador de ofertas e tracker de tendências.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#14204a;--mut:#56618a;--line:#cbd3ea;--acc:#2b4cf0;--hot:#e0336b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1530;--card:#19214a;--ink:#eef1ff;--mut:#a4aed6;--line:#323d70;--acc:#8298ff;--hot:#ff6b9a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1530;--card:#19214a;--ink:#eef1ff;--mut:#a4aed6;--line:#323d70;--acc:#8298ff;--hot:#ff6b9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 16px}h1{font-size:clamp(2rem,8vw,3.2rem);line-height:1.05;margin:0 0 8px;font-weight:800}p{color:var(--mut);margin:0 0 16px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+button{cursor:pointer;width:auto}.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+:focus-visible{outline:3px solid var(--acc)}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+details{margin:16px 0}summary{cursor:pointer;font-weight:600;margin-bottom:10px}textarea{min-height:100px;margin:10px 0}
+.row{display:grid;grid-template-columns:64px 1fr 120px;gap:14px;align-items:center;background:var(--card);border-bottom:1px solid var(--line);padding:14px}
+.n{font-size:2.2rem;font-weight:800;line-height:1}.hot .n,.hot b{color:var(--hot)}svg{width:100%;height:48px;color:var(--acc)}.hot svg{color:var(--hot)}
+h2{font-size:1.15rem;margin:0}.row p{margin:0;font-size:.875rem}.row button,.row a{font-size:.8rem;padding:2px 8px;color:var(--mut)}
+@media(max-width:520px){.row{grid-template-columns:54px 1fr}.row svg{grid-column:1/-1}}
+</style></head><body><main>
+<h1>Ache a oferta antes do pico</h1>
+<p>Nota de 0 a 100: tendência (60%), volume de buscas (25%) e concorrência (15%). Termos achados automaticamente usam só a tendência.</p>
+<p><label>Importar arquivo do script (radar-importar.json)<input type="file" id="arq" accept=".json"></label></p><p id="imp" role="status"></p>
+<details><summary>Adicionar oferta</summary>
+<div class="g"><input id="nome" placeholder="Nome do produto" aria-label="Nome do produto"><select id="pais" aria-label="País"><option>Brasil</option><option>Estados Unidos</option><option>México</option><option>Alemanha</option><option>Itália</option></select><input id="rede" placeholder="Plataforma" aria-label="Plataforma"><input id="vol" type="number" min="0" placeholder="Buscas por mês" aria-label="Buscas por mês"><select id="comp" aria-label="Concorrência"><option value="100">Concorrência baixa</option><option value="55">Concorrência média</option><option value="15">Concorrência alta</option></select></div>
+<textarea id="dados" aria-label="Dados do Google Trends" placeholder="Cole o CSV do Google Trends (90 dias) ou números separados por vírgula, do mais antigo ao mais recente"></textarea>
+<button class="pri" id="add">Calcular e salvar</button> <button id="trends">Abrir no Google Trends</button><p id="msg" role="status"></p></details>
+<div class="g"><select id="fp" aria-label="Filtrar país"><option value="">Todos os países</option></select><select id="ff" aria-label="Filtrar fase"><option value="">Todas as fases</option><option>Entrando no hype</option><option>Estável</option><option>Esfriando</option><option>Passou</option></select></div>
+<div id="lista" style="margin-top:16px"></div>
+</main><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const ex=(nome,pais,rede,vol,comp,s)=>({nome,pais,rede,vol,comp,s,ex:1});
+let ofertas=[ex('Exemplo Gluco','Estados Unidos','ClickBank',5400,100,[10,12,11,14,15,18,22,30,41,55,70,88]),ex('Exemplo Articular','México','Dr. Cash',2900,55,[40,42,39,44,41,43,45,44,46,45,47,46]),ex('Exemplo Slim','Brasil','Hotmart',8100,15,[60,85,100,90,72,60,48,40,33,28,22,20])];
+try{const v=JSON.parse(localStorage.getItem('radar'));if(Array.isArray(v))ofertas=v}catch(e){}
+const salvar=()=>{try{localStorage.setItem('radar',JSON.stringify(ofertas))}catch(e){$('msg').textContent='Este navegador não salvou os dados.'}};
+const med=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function calc(o){const k=Math.ceil(o.s.length/3),r=med(o.s.slice(-k)),a=med(o.s.slice(0,-k)),g=a?r/a-1:(r?1:0),pico=Math.max(...o.s),q=pico?r/pico:0;
+const m=Math.max(0,Math.min(100,50+g*50)),v=Math.min(100,Math.log10(o.vol+1)*25);
+return{g,nota:Math.round(o.vol==null?m:.6*m+.25*v+.15*o.comp),fase:g>=.2&&q>=.6?'Entrando no hype':q<.5?'Passou':g>=-.05?'Estável':'Esfriando'}}
+function ler(t){const l=t.trim().split('\n');let p=l.filter(x=>/^"?\d{4}-\d\d/.test(x.trim())).map(x=>x.split(/[,;\t]/)[1]);if(!p.length)p=t.split(/[\s,;]+/);
+return p.filter(x=>x&&x.trim()).map(x=>+x.replace(/"/g,'').replace('<1','0')).filter(x=>x>=0&&x<=100)}
+function graf(s){const M=Math.max(...s,1);return'<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="'+s.map((v,i)=>(i*100/(s.length-1))+','+(38-v/M*36)).join(' ')+'"/></svg>'}
+function ver(){const fp=$('fp').value;$('fp').innerHTML='<option value="">Todos os países</option>'+[...new Set(ofertas.map(o=>o.pais))].map(p=>'<option>'+esc(p)+'</option>').join('');$('fp').value=fp;
+const l=ofertas.map((o,i)=>({...o,...calc(o),i})).filter(o=>(!$('fp').value||o.pais===$('fp').value)&&(!$('ff').value||o.fase===$('ff').value)).sort((a,b)=>b.nota-a.nota);
+$('lista').innerHTML=l.map(o=>`<div class="row ${o.fase==='Entrando no hype'?'hot':''}"><div class="n">${o.nota}</div><div><h2>${esc(o.nome)}</h2><p><b>${o.fase}</b>, ${o.g>=0?'+':''}${Math.round(o.g*100)}% na tendência</p><p>${esc(o.pais)}, ${esc(o.rede||'sem plataforma')}, ${o.vol==null?'volume não medido':o.vol.toLocaleString('pt-BR')+' buscas/mês'}</p><button data-i="${o.i}">Remover</button></div>${graf(o.s)}</div>`).join('')||'<p>Nenhuma oferta aqui. Adicione uma ou mude os filtros.</p>'}
+$('add').onclick=()=>{const nome=$('nome').value.trim(),s=ler($('dados').value);if(!nome||s.length<8){$('msg').textContent='Informe o nome e pelo menos 8 pontos de tendência (0 a 100).';return}
+ofertas.push({nome,pais:$('pais').value,rede:$('rede').value.trim(),vol:Math.max(0,+$('vol').value||0),comp:+$('comp').value,s});$('msg').textContent='Oferta salva.';$('nome').value=$('dados').value='';salvar();ver()};
+$('trends').onclick=()=>{const a=document.createElement('a');a.href='https://trends.google.com/trends/explore?date=today%203-m&q='+encodeURIComponent($('nome').value);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()};
+$('lista').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){ofertas.splice(+i,1);salvar();ver()}};
+$('arq').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+const n=d.filter(o=>o&&o.nome&&Array.isArray(o.s)&&o.s.length>=8).map(o=>({nome:String(o.nome),pais:String(o.pais),rede:String(o.rede||''),vol:Math.max(0,+o.vol||0),comp:+o.comp||55,s:o.s.map(v=>Math.max(0,Math.min(100,+v||0)))}));
+if(!n.length)throw 0;const k=o=>o.nome+'|'+o.pais,novas=new Set(n.map(k));ofertas=ofertas.filter(o=>!o.ex&&!novas.has(k(o))).concat(n);$('imp').textContent=n.length+' ofertas importadas.';salvar();ver()}catch(x){$('imp').textContent='Arquivo inválido. Escolha o radar-importar.json gerado pelo script.'}e.target.value=''};
+$('fp').onchange=$('ff').onchange=ver;ver();
+fetch('dados.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{ofertas=d;ver()}).catch(()=>{});
+</script></body></html>
